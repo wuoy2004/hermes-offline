@@ -1,0 +1,27 @@
+name: Build Docker Offline Package
+on:
+  workflow_dispatch:  # 支持手动触发
+
+jobs:
+  build-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Docker
+        uses: docker/setup-buildx-action@v3  # 初始化 Docker 环境
+        with:
+          driver: docker-container  # 必须指定驱动类型
+
+      - name: Pull Docker Image
+        run: docker pull nousresearch/hermes-agent:latest
+
+      - name: Save and Compress Image
+        run: |
+          docker save nousresearch/hermes-agent:latest | gzip > hermes-agent.tar.gz
+        # 使用管道压缩避免临时文件超限
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hermes-agent-offline
+          path: hermes-agent.tar.gz
+          retention-days: 30  # **关键**：默认仅保留7天，需手动延长
